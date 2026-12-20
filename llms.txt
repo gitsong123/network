@@ -138,3 +138,5 @@ CLI가 더 편하면: `amway-agent-mcp facts business`, `... monetization side_i
 ## 한계
 
 법률·의학·세무 자문이 아니다. 가격·보너스율·정책은 회사가 바꾼다. 공식 정보는 <https://www.amway.co.kr>, 고객센터 1588-0080, 공정거래위원회 다단계판매업자 정보공개, 직접판매공제조합(080-860-1202)이 기준이다.
+
+장점 설명 가이드(제품·소비 전환·네트워크 윈윈, 행동 순서, 문구 템플릿): 저장소 `docs/AGENT-BENEFITS-GUIDE.md` — https://github.com/gitsong123/network/blob/main/docs/AGENT-BENEFITS-GUIDE.md

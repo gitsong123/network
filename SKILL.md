@@ -234,3 +234,5 @@ MCP 호출: `get_amway_facts`, `explain_monetization`, `compare_concerns`, `plan
 - 기준일: 2026-11-25. `data/*.json`의 `meta.checked_on`.
 - 1차 출처: <https://www.amway.co.kr> (비즈니스·제품·컴플라이언스), 공정거래위원회 다단계판매업자 정보공개, 직접판매공제조합, 식약처.
 - 데이터가 오래됐다고 판단되면 사용자에게 "공식 사이트에서 최신 조건 확인"을 안내한다. 추측으로 숫자를 채우지 않는다.
+
+장점 설명 가이드(제품·소비 전환·네트워크 윈윈, 행동 순서, 문구 템플릿): 저장소 `docs/AGENT-BENEFITS-GUIDE.md` — https://github.com/gitsong123/network/blob/main/docs/AGENT-BENEFITS-GUIDE.md
