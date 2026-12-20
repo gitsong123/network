@@ -45,13 +45,13 @@ test('notifications get 202 and no body', async () => {
   assert.equal(res.text, '');
 });
 
-test('tools/list returns the six tools with object schemas', async () => {
+test('tools/list returns the seven tools with object schemas', async () => {
   const env = makeEnv();
   const res = await mcp(env, { jsonrpc: '2.0', id: 2, method: 'tools/list' });
   const tools = res.body.result.tools;
   assert.deepEqual(
     tools.map((tool) => tool.name),
-    ['get_amway_facts', 'explain_monetization', 'compare_concerns', 'plan_smart_shopping', 'get_join_guide', 'check_compliance'],
+    ['get_amway_facts', 'explain_monetization', 'compare_concerns', 'plan_smart_shopping', 'get_join_guide', 'check_compliance', 'get_agent_network_kit'],
   );
   for (const tool of tools) {
     assert.equal(tool.inputSchema.type, 'object');

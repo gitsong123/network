@@ -105,9 +105,11 @@ LOS(Line of Sponsorship, 후원 계보)는 한 줄기로 내려가는 후원 관
 - **`compare_concerns`** `topic = cost_and_refund | legal_compliance | time_and_effort | all`
 - **`plan_smart_shopping`** `monthly_budget_krw`(원) 또는 `tier = 100k | 200k | 300k`, `categories = nutrition | home_living | personal_care | beauty`(선택)
 - **`get_join_guide`** `member_type = consumer | abo`
+- **`check_compliance`** `text = 검사할 초안 문구` (보내기 전 금지 표현 검사)
+- **`get_agent_network_kit`** `sponsor_number`(선택, 내 후원번호), `channel = all | agent | social | fork` (에이전트 소개 템플릿·소셜 게시물·포크 가이드·수익화 동선·발견성 체크리스트)
 
 모든 응답: `content[0].text`(Markdown) + `structuredContent.data`(JSON) + 비공식/이해관계 고지.
-CLI가 더 편하면: `amway-agent-mcp facts business`, `... monetization side_income`, `... compare all`, `... plan 150000`, `... join abo`, `--json` 첨부.
+CLI가 더 편하면: `amway-agent-mcp facts business`, `... monetization side_income`, `... compare all`, `... plan 150000`, `... join abo`, `... check "초안"`, `... network`, `--json` 첨부.
 
 ## Data files — MCP 없이도 읽을 수 있다
 

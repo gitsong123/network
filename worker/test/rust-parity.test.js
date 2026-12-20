@@ -75,6 +75,9 @@ const CASES = [
   ['plan_smart_shopping', '{"tier":"20만원","categories":["치약"]}'],
   ['check_compliance', '{"text":"이 제품은 질병을 치료하고 수익 보장됩니다"}'],
   ['check_compliance', '{"text":"이 제품은 질병 치료가 아닙니다. 수익을 보장하지 않습니다"}'],
+  ['get_agent_network_kit', '{}'],
+  ['get_agent_network_kit', '{"sponsor_number":"1234567890","channel":"social"}'],
+  ['get_agent_network_kit', '{"channel":"포크"}'],
 ];
 
 test('the disclosure and instructions are identical to the Rust sources', () => {
@@ -93,6 +96,8 @@ test('both implementations reject the same bad arguments', () => {
     ['plan_smart_shopping', '{"monthly_budget_krw":-5}'],
     ['get_join_guide', '{"member_type":"crypto"}'],
     ['check_compliance', '{}'],
+    ['get_agent_network_kit', '{"sponsor_number":"abc"}'],
+    ['get_agent_network_kit', '{"channel":"crypto"}'],
     ['nope', '{}'],
   ];
   for (const [tool, args] of bad) {

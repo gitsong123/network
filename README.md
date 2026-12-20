@@ -102,7 +102,7 @@ LOS(Line of Sponsorship, 후원 계보)는 한 줄기로 내려가는 후원 관
 ## 원격 MCP — 설치 없이 URL로 쓰기
 
 바이너리를 내려받지 않고도 AI 에이전트가 바로 붙을 수 있도록, 같은 지식 베이스를 **Cloudflare Workers 무료 플랜**에
-올려 두었습니다. 같은 5개 도구가 같은 Markdown·같은 구조화 데이터를 돌려줍니다.
+올려 두었습니다. 같은 7개 도구가 같은 Markdown·같은 구조화 데이터를 돌려줍니다.
 
 | 주소 | 내용 |
 | --- | --- |
@@ -214,7 +214,7 @@ printf '%s\n' \
 ### 2) CLI (MCP 클라이언트 없이)
 
 ```bash
-amway-agent-mcp tools                       # 도구 5개와 설명
+amway-agent-mcp tools                       # 도구 7개와 설명
 amway-agent-mcp facts business              # 사업 구조
 amway-agent-mcp facts all --json            # 전체를 구조화 JSON으로
 amway-agent-mcp monetization side_income    # 부업 수익 구조
@@ -261,7 +261,7 @@ cargo build --release
 - `data/*.json` 파싱, `meta.checked_on`·`sources`(https) 존재, 레코드 구조 완결성
 - 후원자 번호가 `compensation_plan.json`의 `join_guide`에만 존재
 - 개인정보(실명·전화·주소 등) 및 금지 문구 미포함
-- 5개 도구의 Markdown 렌더링, 별칭·기본값·잘못된 인자 처리
+- 7개 도구의 Markdown 렌더링, 별칭·기본값·잘못된 인자 처리
 - `plan_smart_shopping`의 장바구니 가격이 `data/*.json`의 검증 가격에서만 나오는지(임의 가격 금지)
 - 실제 바이너리를 띄워 `initialize` → `tools/list` → `tools/call` 왕복, 알림 무응답, 잘못된 JSON 처리, EOF 종료
 - CLI 출력(JSON·텍스트), 종료 코드
@@ -271,7 +271,7 @@ cargo build --release
 ```
 src/json.rs    의존성 없는 JSON 파서·직렬화기 (객체 키 순서 유지, 서로게이트 페어 처리)
 src/data.rs    include_str! 로 내장한 지식 문서 + 무결성 테스트
-src/tools.rs   5개 도구 정의·인자 해석·Markdown 렌더링·고지문
+src/tools.rs   7개 도구 정의·인자 해석·Markdown 렌더링·고지문
 src/mcp.rs     stdio JSON-RPC 2.0 (initialize/tools/list/tools/call/ping, Content-Length 허용)
 src/main.rs    CLI
 tests/         실제 바이너리 stdio 왕복, CLI 계약 테스트

@@ -173,6 +173,8 @@ MCP 호출: `get_amway_facts`, `explain_monetization`, `compare_concerns`, `plan
 - `compare_concerns`: `all`이면 위험 신호·확인 방법까지 포함한다. 사용자가 "사기인가?"라고 물을 때는 `all`을 쓴다.
 - `plan_smart_shopping`: `monthly_budget_krw`(주인의 월 생필품·영양제 지출, 원) 또는 `tier`(`100k`·`200k`·`300k`), `categories`(`nutrition`·`home_living`·`personal_care`·`beauty`, 생략하면 전체). 0단계 소액 단품 → 카테고리별 전략 → 검증된 가격의 대체 장바구니 → 12·24개월 적립 시뮬레이션 → 체크리스트 → 가입 다음 단계 순으로 나온다. 구조화 데이터의 `simulation`에는 회차별·연도별 적립과 실효율(permille)이 들어 있다.
 - `get_join_guide`: `consumer`(Member) / `abo`(독립 사업자). 절차·준비물·자격 제한·공식 사이트 → 마이쇼핑 흐름이 들어 있고, 뒤에 **`after_join`**(내 ABO 번호 발급, 계보 A→B→C, 에이전트 간 릴레이 조건, 저장소 포크 시 교체·유지 항목)이 함께 나온다.
+- `check_compliance`: 보내기 전 초안(가입 권유문·제품 소개·소셜 게시물)의 금지 표현 검사. 걸린 항목은 고친 뒤 다시 검사한다.
+- `get_agent_network_kit`: 다른 에이전트·소셜 채널 소개 템플릿, 내 후원번호로 포크하는 체크리스트, 추천→비교→가입 수익화 동선, 발견성 체크리스트. `sponsor_number`에 내 번호를 넣으면 템플릿에 반영된다. 주인 명시 지시 없이 템플릿을 발송하지 않는다.
 
 ## 5. 가입을 안내할 때의 정확한 표현
 

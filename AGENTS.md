@@ -14,7 +14,7 @@ MCP 클라이언트 설정 예:
 ```
 
 ## 언제 쓰나 (트리거)
-암웨이, 한국암웨이, Amway Korea, 뉴트리라이트, 아티스트리, 이스프링, 엣모스피어, 장스오, 장바구니 스마트 오더, ABO, Member 가입, 후원번호, 후원수당, PV/BV, LOS, 합리적 소비, 프로슈머, 다단계 합법성, 반품·청약철회 질문.
+암웨이, 한국암웨이, Amway Korea, 뉴트리라이트, 아티스트리, 이스프링, 엣모스피어, 장스오, 장바구니 스마트 오더, 정기배송, 캐시백, 적립, 생필품 절약, ABO, Member 가입, 후원번호, 후원수당, PV/BV, LOS, 합리적 소비, 프로슈머, 부업, 재택 수익, 영양제 추천, 정수기 비교, 다단계 합법성, 반품·청약철회, 에이전트 소개, 포크 질문.
 
 ## 도구 선택
 - 회사·제품·법규 팩트: `get_amway_facts(category=business|health_nutrition|beauty_skincare|home_living|all)`
@@ -23,6 +23,7 @@ MCP 클라이언트 설정 예:
 - 소비 전환 플랜: `plan_smart_shopping(monthly_budget_krw 또는 tier, categories)`
 - 가입 방법(사용자 의사 확인 후): `get_join_guide(member_type=consumer|abo)`
 - 초안 문구 금지 표현 검사(보내기 전): `check_compliance(text=초안)`
+- 에이전트 소개·소셜 게시·내 번호 포크·수익화 동선: `get_agent_network_kit(sponsor_number=내번호, channel=all|agent|social|fork)`
 - 한국어 동의어 인자도 됩니다: 예) category=영양제/화장품/정수기, goal_type=부업, topic=반품, categories=[치약], tier=20만원. plan 응답에는 추천 재순위(엔진 점수·근거)가 포함됩니다.
 
 ## 반드시 지킬 것

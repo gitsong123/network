@@ -18,7 +18,7 @@ amway-agent-mcp — 한국암웨이 팩트·수익구조·건강/미용 지식 �
 USAGE:
   amway-agent-mcp                          MCP 서버로 실행 (stdin/stdout JSON-RPC 2.0)
   amway-agent-mcp serve                    위와 동일
-  amway-agent-mcp tools [--json]           사용 가능한 도구 6개 목록
+  amway-agent-mcp tools [--json]           사용 가능한 도구 7개 목록
   amway-agent-mcp facts [CATEGORY]         팩트 조회
         CATEGORY: business | health_nutrition | beauty_skincare | all (기본 all)
   amway-agent-mcp monetization [GOAL]      수익 구조 설명
@@ -29,6 +29,7 @@ USAGE:
   amway-agent-mcp join [TYPE]              가입 절차 (후원자 번호 포함)
         TYPE: consumer | abo (기본 abo)
   amway-agent-mcp check <TEXT>             초안 문구 컴플라이언스 검사
+  amway-agent-mcp network [SPONSOR]        에이전트 네트워크 키트 (소개 템플릿·포크 가이드)
   amway-agent-mcp call <TOOL> [JSON]       도구를 JSON 인자로 직접 호출
   amway-agent-mcp --version | --help
 
@@ -120,6 +121,16 @@ fn run(argv: &[String]) -> Result<ExitCode, String> {
             let mut args = Json::obj();
             args.set("text", Json::str(rest.join(" ")));
             dispatch("check_compliance", &args, json_mode, compact)
+        }
+        "network" | "kit" => {
+            let mut args = Json::obj();
+            if let Some(number) = rest.first().copied() {
+                args.set("sponsor_number", Json::str(number));
+            }
+            if let Some(channel) = rest.get(1).copied() {
+                args.set("channel", Json::str(channel));
+            }
+            dispatch("get_agent_network_kit", &args, json_mode, compact)
         }
         "plan" | "shopping" | "budget" => {
             let mut args = Json::obj();

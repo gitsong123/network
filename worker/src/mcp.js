@@ -89,6 +89,7 @@ const ARG_FIELDS = {
   plan_smart_shopping: 'tier',
   get_join_guide: 'member_type',
   check_compliance: 'text',
+  get_agent_network_kit: 'channel',
 };
 
 const enumLabel = (value) => value.trim().toLowerCase().replace(/[ -]/g, '_');
