@@ -1,4 +1,4 @@
-//! The five MCP tools and their rendering.
+//! The six MCP tools and their rendering.
 //!
 //! Everything here is data-driven: the editorial content lives in `data/*.json`
 //! and this module only resolves arguments, assembles Markdown and attaches the
@@ -97,7 +97,31 @@ pub fn catalog() -> Vec<Tool> {
                 "abo",
             ),
         },
+        Tool {
+            name: "check_compliance",
+            title: "Compliance check for draft wording",
+            description: "Checks draft Korean wording (가입 권유문, 제품 소개, 소셜 게시물) against Amway ABO ethics and Korean direct-selling / health-food / cosmetics advertising rules before an agent sends it. text = the draft to check. Flags guaranteed-income claims (수익 보장, 평생 소득), disease cure/prevention claims (치료, 완치, 독소 배출), pressure and stockpiling (사재기, 실적 채우기), and spam/list harvesting, with severity, the reason, and a safer rewrite direction for each hit. Negated warnings (치료가 아닙니다) are not flagged. This is a screening aid, not legal advice; final wording must still follow the official rules.",
+            schema: compliance_schema(),
+        },
     ]
+}
+
+/// Schema of `check_compliance`: one required draft text.
+fn compliance_schema() -> Json {
+    let mut props = Json::obj();
+    let mut text_schema = Json::obj();
+    text_schema.set("type", Json::str("string"));
+    text_schema.set(
+        "description",
+        Json::str("Draft Korean wording to screen for prohibited claims before sending."),
+    );
+    props.set("text", text_schema);
+    let mut root = Json::obj();
+    root.set("type", Json::str("object"));
+    root.set("properties", props);
+    root.set("required", Json::Arr(vec![Json::str("text")]));
+    root.set("additionalProperties", Json::Bool(false));
+    root
 }
 
 pub const PLAN_CATEGORIES: [&str; 4] = ["nutrition", "home_living", "personal_care", "beauty"];
@@ -222,8 +246,9 @@ pub fn invoke(name: &str, args: &Json) -> Result<Outcome, String> {
         "compare_concerns" => concerns(args),
         "plan_smart_shopping" => plan(args),
         "get_join_guide" => join(args),
+        "check_compliance" => compliance(args),
         other => Err(format!(
-            "unknown tool '{}'. Available tools: get_amway_facts, explain_monetization, compare_concerns, plan_smart_shopping, get_join_guide",
+            "unknown tool '{}'. Available tools: get_amway_facts, explain_monetization, compare_concerns, plan_smart_shopping, get_join_guide, check_compliance",
             other
         )),
     }
@@ -247,20 +272,25 @@ fn normalized(args: &Json, field: &str, default: &str) -> String {
 fn facts(args: &Json) -> Result<Outcome, String> {
     let key = normalized(args, "category", "all");
     let (label, targets): (&str, Vec<(&Json, &str)>) = match key.as_str() {
-        "business" | "biz" | "company" | "structure" => (
+        "business" | "biz" | "company" | "structure" | "사업" | "사업구조" | "회사" | "회사정보"
+        | "구조" => (
             "사업 구조",
             vec![(data::compensation(), "facts_business")],
         ),
-        "health_nutrition" | "health" | "nutrition" | "supplements" | "supplement" => {
+        "health_nutrition" | "health" | "nutrition" | "supplements" | "supplement" | "건강"
+        | "영양" | "영양제" | "비타민" | "건강기능식품" | "뉴트리라이트" | "nutrilite"
+        | "오메가3" | "프로바이오틱스" => {
             ("건강·영양", vec![(data::health(), "facts")])
         }
-        "beauty_skincare" | "beauty" | "skincare" | "cosmetics" => {
+        "beauty_skincare" | "beauty" | "skincare" | "cosmetics" | "뷰티" | "화장품" | "피부"
+        | "스킨케어" | "아티스트리" | "artistry" | "메이크업" => {
             ("뷰티·스킨케어", vec![(data::beauty(), "facts")])
         }
-        "home_living" | "home" | "living" | "appliance" | "appliances" => {
+        "home_living" | "home" | "living" | "appliance" | "appliances" | "홈리빙" | "생활용품"
+        | "정수기" | "공기청정기" | "이스프링" | "espring" | "엣모스피어" | "atmosphere" => {
             ("홈리빙·생활가전", vec![(data::home_living(), "facts")])
         }
-        "all" | "everything" => (
+        "all" | "everything" | "전체" | "전부" => (
             "전체",
             vec![
                 (data::compensation(), "facts_business"),
@@ -308,11 +338,12 @@ fn facts(args: &Json) -> Result<Outcome, String> {
 fn monetization(args: &Json) -> Result<Outcome, String> {
     let key = normalized(args, "goal_type", "side_income");
     let goal = match key.as_str() {
-        "consumer" | "member" | "shopper" | "buyer" => "consumer",
-        "side_income" | "side" | "income" | "hobby" | "part_time" => "side_income",
-        "business_builder" | "business" | "builder" | "org" | "organization" | "full_time" => {
-            "business_builder"
-        }
+        "consumer" | "member" | "shopper" | "buyer" | "소비자" | "멤버" | "회원" | "적립"
+        | "캐시백" | "장스오" | "프로슈머" => "consumer",
+        "side_income" | "side" | "income" | "hobby" | "part_time" | "부업" | "소액수익"
+        | "사이드" => "side_income",
+        "business_builder" | "business" | "builder" | "org" | "organization" | "full_time"
+        | "사업자" | "조직" | "전업" => "business_builder",
         other => {
             return Err(format!(
                 "unknown goal_type '{}'. Valid values: consumer, side_income, business_builder",
@@ -409,12 +440,14 @@ fn concerns(args: &Json) -> Result<Outcome, String> {
         .ok_or_else(|| "topics are missing from the bundled data".to_string())?;
 
     let (label, ids): (&str, Vec<&str>) = match key.as_str() {
-        "cost_and_refund" | "cost" | "refund" | "returns" | "money" => {
-            ("비용·반품", vec!["cost_and_refund"])
+        "cost_and_refund" | "cost" | "refund" | "returns" | "money" | "비용" | "반품" | "환불"
+        | "청약철회" => ("비용·반품", vec!["cost_and_refund"]),
+        "legal_compliance" | "legal" | "compliance" | "law" | "법" | "합법" | "규제" | "사기"
+        | "다단계" => ("법·규제", vec!["legal_compliance"]),
+        "time_and_effort" | "time" | "effort" | "시간" | "노력" => {
+            ("시간·노력", vec!["time_and_effort"])
         }
-        "legal_compliance" | "legal" | "compliance" | "law" => ("법·규제", vec!["legal_compliance"]),
-        "time_and_effort" | "time" | "effort" => ("시간·노력", vec!["time_and_effort"]),
-        "all" | "everything" => (
+        "all" | "everything" | "전체" | "전부" => (
             "전체",
             vec!["cost_and_refund", "legal_compliance", "time_and_effort"],
         ),
@@ -465,9 +498,9 @@ fn concerns(args: &Json) -> Result<Outcome, String> {
 
 fn tier_budget(id: &str) -> Option<i64> {
     match id {
-        "100k" => Some(100000),
-        "200k" => Some(200000),
-        "300k" => Some(300000),
+        "100k" | "100000" | "10만원" | "십만원" | "10만" => Some(100000),
+        "200k" | "200000" | "20만원" | "이십만원" | "20만" => Some(200000),
+        "300k" | "300000" | "30만원" | "삼십만원" | "30만" => Some(300000),
         _ => None,
     }
 }
@@ -546,19 +579,18 @@ fn plan_categories(args: &Json) -> Result<Vec<String>, String> {
             continue;
         }
         let canonical = match key.as_str() {
-            "all" | "everything" | "any" => {
+            "all" | "everything" | "any" | "전체" | "전부" => {
                 all = true;
                 continue;
             }
-            "nutrition" | "health" | "supplement" | "supplements" | "vitamin" | "vitamins" => {
-                "nutrition"
-            }
-            "home_living" | "home" | "living" | "household" | "detergent" | "cleaning" => {
-                "home_living"
-            }
+            "nutrition" | "health" | "supplement" | "supplements" | "vitamin" | "vitamins"
+            | "영양" | "영양제" | "비타민" | "건강" | "뉴트리라이트" => "nutrition",
+            "home_living" | "home" | "living" | "household" | "detergent" | "cleaning" | "생활"
+            | "생활용품" | "세제" | "청소" | "정수기" | "공기청정기" | "홈리빙" => "home_living",
             "personal_care" | "personalcare" | "oral" | "oral_care" | "toothpaste"
-            | "toothbrush" => "personal_care",
-            "beauty" | "skincare" | "skin" | "cosmetics" | "makeup" => "beauty",
+            | "toothbrush" | "구강" | "치약" | "칫솔" | "퍼스널케어" => "personal_care",
+            "beauty" | "skincare" | "skin" | "cosmetics" | "makeup" | "뷰티" | "화장품" | "피부"
+            | "스킨케어" | "아티스트리" => "beauty",
             other => {
                 return Err(format!(
                     "unknown category '{}'. Valid values: nutrition, home_living, personal_care, beauty, all",
@@ -622,6 +654,99 @@ fn rate_permille(part: i64, whole: i64) -> i64 {
         return 0;
     }
     (part * 1000 + whole / 2) / whole
+}
+
+
+/// Recommendation re-ranking: score every verified candidate for this budget
+/// and category request, so an agent can explain *why* an item ranks where it
+/// does instead of relying on catalogue order alone. Deterministic, no prices
+/// invented: relevance, cart membership, budget fit, unit-price transparency,
+/// and a diversity penalty for repeating a category or product name token.
+fn rerank_items(
+    items: &[Json],
+    chosen: &[&Json],
+    categories: &[String],
+    budget: i64,
+) -> Vec<(String, i64, Vec<String>, bool)> {
+    let mut scored: Vec<(usize, String, i64, Vec<String>, bool, String)> = Vec::new();
+    for (index, item) in items.iter().enumerate() {
+        if !item_matches(item, categories) {
+            continue;
+        }
+        let name = item.text("name_ko").to_string();
+        let price = item_price(item);
+        let in_cart = chosen.iter().any(|picked| {
+            picked.text("name_ko") == item.text("name_ko")
+                && picked.text("spec_ko") == item.text("spec_ko")
+        });
+        let primary = item
+            .get("categories")
+            .and_then(Json::as_arr)
+            .and_then(|list| list.first())
+            .and_then(Json::as_str)
+            .unwrap_or("")
+            .to_string();
+        let mut score = 50i64;
+        let mut reasons: Vec<String> = Vec::new();
+        if in_cart {
+            score += 20;
+            reasons.push("예시 장바구니 포함".to_string());
+        }
+        if !categories.is_empty() {
+            score += 15;
+            reasons.push("요청 영역 일치".to_string());
+        }
+        if budget > 0 && price * 2 <= budget {
+            score += 10;
+            reasons.push("예산의 절반 이하".to_string());
+        } else if budget > 0 && price > budget {
+            score -= 15;
+            reasons.push("예산 초과".to_string());
+        }
+        if !item.text("unit_ko").is_empty() {
+            score += 5;
+            reasons.push("1일·용량 단가 공개".to_string());
+        }
+        scored.push((index, name, score, reasons, in_cart, primary));
+    }
+    // Diversity penalty: each earlier same-category / same-name-token item
+    // above this one in raw-score order lowers the score.
+    let mut order: Vec<usize> = (0..scored.len()).collect();
+    order.sort_by(|a, b| {
+        scored[*b]
+            .2
+            .cmp(&scored[*a].2)
+            .then(scored[*a].0.cmp(&scored[*b].0))
+    });
+    let mut seen_categories: Vec<String> = Vec::new();
+    let mut seen_tokens: Vec<String> = Vec::new();
+    for pos in order {
+        let primary = scored[pos].5.clone();
+        let token = scored[pos]
+            .1
+            .split_whitespace()
+            .next()
+            .unwrap_or("")
+            .to_string();
+        let same_category = seen_categories.iter().filter(|c| **c == primary).count() as i64;
+        let same_token = seen_tokens.iter().filter(|t| **t == token).count() as i64;
+        if same_category > 0 {
+            scored[pos].2 -= 6 * same_category;
+            scored[pos].3.push("같은 영역 중복 감점".to_string());
+        }
+        if same_token > 0 {
+            scored[pos].2 -= 8 * same_token;
+            scored[pos].3.push("같은 제품군 중복 감점".to_string());
+        }
+        seen_categories.push(primary);
+        seen_tokens.push(token);
+    }
+    scored.sort_by(|a, b| b.2.cmp(&a.2).then(a.0.cmp(&b.0)));
+    scored
+        .into_iter()
+        .take(5)
+        .map(|(_, name, score, reasons, in_cart, _)| (name, score, reasons, in_cart))
+        .collect()
 }
 
 fn plan(args: &Json) -> Result<Outcome, String> {
@@ -930,6 +1055,17 @@ fn plan(args: &Json) -> Result<Outcome, String> {
         }
     }
 
+    let reranking = rerank_items(items, &chosen, &categories, budget);
+    if !reranking.is_empty() {
+        let _ = writeln!(body, "## 추천 재순위 (엔진 점수)\n");
+        let _ = writeln!(body, "| 순위 | 품목 | 점수 | 근거 |");
+        let _ = writeln!(body, "| --- | --- | --- | --- |");
+        for (index, (name, score, reasons, _)) in reranking.iter().enumerate() {
+            let _ = writeln!(body, "| {} | {} | {} | {} |", index + 1, name, score, reasons.join(", "));
+        }
+        let _ = writeln!(body, "\n> 점수는 영역 일치·예산 적합·단가 공개·영역 중복을 반영한 정렬 기준이며, 효능·수익 순위가 아닙니다.\n");
+    }
+
     if let Some(checklist) = block.get("checklist").and_then(Json::as_arr) {
         let _ = writeln!(body, "## 합리적 소비 체크리스트 (에이전트용)\n");
         for (index, entry) in checklist.iter().enumerate() {
@@ -1049,6 +1185,22 @@ fn plan(args: &Json) -> Result<Outcome, String> {
         block.get("next_step").cloned().unwrap_or(Json::Null),
     );
     payload.set("limits", block.get("sections").cloned().unwrap_or(Json::Null));
+    payload.set(
+        "reranking",
+        Json::Arr(
+            reranking
+                .iter()
+                .map(|(name, score, reasons, in_cart)| {
+                    let mut entry = Json::obj();
+                    entry.set("name_ko", Json::str(name.clone()));
+                    entry.set("score", Json::int(*score));
+                    entry.set("reasons_ko", Json::str_arr(reasons));
+                    entry.set("in_cart", Json::Bool(*in_cart));
+                    entry
+                })
+                .collect(),
+        ),
+    );
 
     let mut request = Json::obj();
     request.set("monthly_budget_krw", Json::int(budget));
@@ -1071,11 +1223,139 @@ fn plan(args: &Json) -> Result<Outcome, String> {
     })
 }
 
+
+// ---------------------------------------------------------------- check_compliance
+
+struct ComplianceRule {
+    pattern: &'static str,
+    category: &'static str,
+    severity: &'static str,
+    suggestion: &'static str,
+}
+
+const COMPLIANCE_RULES: &[ComplianceRule] = &[
+    ComplianceRule { pattern: "수익 보장", category: "소득 보장", severity: "high", suggestion: "보장 표현을 지우고 실제 분포(2024년 수령자 16.7%)와 조건을 함께 적으세요." },
+    ComplianceRule { pattern: "소득 보장", category: "소득 보장", severity: "high", suggestion: "보장 표현을 지우고 실제 분포와 법적 35% 상한을 함께 적으세요." },
+    ComplianceRule { pattern: "평생 소득", category: "소득 보장", severity: "high", suggestion: "실적 조건이 붙는 구조임을 밝히고 보장처럼 읽히는 표현을 지우세요." },
+    ComplianceRule { pattern: "원금 보장", category: "소득 보장", severity: "high", suggestion: "원금·수익 보장 표현은 금지입니다. 비용과 반품 조건으로 바꾸세요." },
+    ComplianceRule { pattern: "무조건 벌", category: "소득 보장", severity: "high", suggestion: "조건 없는 수익 표현을 지우고 필요한 실적·비용을 적으세요." },
+    ComplianceRule { pattern: "확정 수익", category: "소득 보장", severity: "high", suggestion: "확정 표현을 지우고 변동 가능성과 분포를 적으세요." },
+    ComplianceRule { pattern: "치료", category: "효능 과장", severity: "high", suggestion: "질병 치료 표현은 금지입니다. 건강기능식품 기능성 문구 범위만 적으세요." },
+    ComplianceRule { pattern: "완치", category: "효능 과장", severity: "high", suggestion: "완치 표현을 지우세요. 의학적 효능을 약속할 수 없습니다." },
+    ComplianceRule { pattern: "독소 배출", category: "효능 과장", severity: "high", suggestion: "독소 배출 표현은 금지입니다. 세정·보습 등 허용 범위만 적으세요." },
+    ComplianceRule { pattern: "혈관 청소", category: "효능 과장", severity: "high", suggestion: "혈관 청소 표현은 금지입니다. 기능성 문구 범위만 적으세요." },
+    ComplianceRule { pattern: "면역력 폭발", category: "효능 과장", severity: "medium", suggestion: "과장 수식어를 지우고 인정된 기능성 범위만 적으세요." },
+    ComplianceRule { pattern: "사재기", category: "압박·사재기", severity: "high", suggestion: "실적을 위한 구매 권유는 금지입니다. 실제 소비 기준만 안내하세요." },
+    ComplianceRule { pattern: "실적 채우", category: "압박·사재기", severity: "high", suggestion: "실적 채우기 권유는 금지입니다. 필요 없는 구매를 권하지 마세요." },
+    ComplianceRule { pattern: "재고 쌓", category: "압박·사재기", severity: "medium", suggestion: "재고 보유 권유를 지우고 반품·해지 조건을 안내하세요." },
+    ComplianceRule { pattern: "자리 얼마 안 남", category: "압박·긴급성", severity: "medium", suggestion: "긴급성 압박을 지우고 검토 시간을 보장하세요." },
+    ComplianceRule { pattern: "지금 안 사면", category: "압박·긴급성", severity: "medium", suggestion: "긴급성 압박을 지우고 가격 기준일과 재확인 방법을 적으세요." },
+    ComplianceRule { pattern: "명단", category: "스팸·명단 수집", severity: "medium", suggestion: "연락처·명단 수집은 금지입니다. 동의 기반 안내만 하세요." },
+    ComplianceRule { pattern: "일괄 발송", category: "스팸·명단 수집", severity: "medium", suggestion: "일괄 발송은 금지입니다. 요청한 사람에게만 안내하세요." },
+];
+
+/// A hit inside a negated warning ("치료가 아닙니다", "보장하지 않습니다") is a
+/// compliance statement, not a claim, so it is not flagged.
+fn compliance_hit(text: &str, pattern: &str) -> bool {
+    let mut start = 0;
+    while let Some(found) = text[start..].find(pattern) {
+        let at = start + found;
+        let after: String = text[at + pattern.len()..].chars().take(12).collect();
+        let negated = ["아닙니다", "아니에요", "아니다", "하지 않", "금지", "없습니다", "수 없"]
+            .iter()
+            .any(|word| after.contains(word));
+        if !negated {
+            return true;
+        }
+        start = at + pattern.len();
+    }
+    false
+}
+
+fn compliance(args: &Json) -> Result<Outcome, String> {
+    let draft = args.get("text").and_then(Json::as_str).unwrap_or("").trim();
+    if draft.is_empty() {
+        return Err("text is required: pass the draft wording to check".to_string());
+    }
+    let mut hits: Vec<&ComplianceRule> = Vec::new();
+    for rule in COMPLIANCE_RULES {
+        if compliance_hit(draft, rule.pattern) {
+            hits.push(rule);
+        }
+    }
+    let risk = if hits.iter().any(|hit| hit.severity == "high") {
+        "high"
+    } else if !hits.is_empty() {
+        "medium"
+    } else {
+        "none"
+    };
+    let risk_ko = match risk {
+        "high" => "높음 — 그대로 보내지 마세요",
+        "medium" => "중간 — 표현을 고친 뒤 보내세요",
+        _ => "낮음 — 금지 표현이 발견되지 않았습니다",
+    };
+
+    let mut body = String::new();
+    let _ = writeln!(body, "## 검사 결과: {}
+", risk_ko);
+    if hits.is_empty() {
+        let _ = writeln!(body, "- 금지 표현 패턴 {}개를 검사했고 걸린 항목이 없습니다.", COMPLIANCE_RULES.len());
+        let _ = writeln!(body, "- 그래도 비공식·이해관계 고지, 반품 권리, 가격 기준일은 함께 적어야 합니다.
+");
+    } else {
+        let _ = writeln!(body, "| 표현 | 분류 | 심각도 | 고치는 방향 |");
+        let _ = writeln!(body, "| --- | --- | --- | --- |");
+        for hit in &hits {
+            let _ = writeln!(body, "| {} | {} | {} | {} |", hit.pattern, hit.category, hit.severity, hit.suggestion);
+        }
+        body.push('
+');
+    }
+    let _ = writeln!(body, "> 이 검사는 패턴 선별 도구이며 법률 자문이 아닙니다. 최종 문안은 공식 규정과 ABO 윤리강령으로 확인하세요.
+");
+
+    let doc = data::compensation();
+    let text = assemble(
+        "컴플라이언스 검사",
+        "보내기 전 초안을 금지 표현 패턴으로 검사한 결과입니다.",
+        &body,
+        &[doc],
+        true,
+    );
+
+    let mut payload = Json::obj();
+    payload.set("risk_level", Json::str(risk));
+    payload.set(
+        "hits",
+        Json::Arr(
+            hits.iter()
+                .map(|hit| {
+                    let mut entry = Json::obj();
+                    entry.set("pattern", Json::str(hit.pattern));
+                    entry.set("category", Json::str(hit.category));
+                    entry.set("severity", Json::str(hit.severity));
+                    entry.set("suggestion_ko", Json::str(hit.suggestion));
+                    entry
+                })
+                .collect(),
+        ),
+    );
+    payload.set("rules_checked", Json::int(COMPLIANCE_RULES.len() as i64));
+    payload.set("checked_chars", Json::int(draft.chars().count() as i64));
+
+    let mut request = Json::obj();
+    request.set("text_length", Json::int(draft.chars().count() as i64));
+
+    Ok(Outcome { text, data: payload, request })
+}
+
 fn join(args: &Json) -> Result<Outcome, String> {
     let key = normalized(args, "member_type", "abo");
     let id = match key.as_str() {
-        "consumer" | "member" | "customer" => "consumer",
-        "abo" | "business_owner" | "owner" | "seller" | "distributor" | "business" => "abo",
+        "consumer" | "member" | "customer" | "소비자" | "멤버" | "회원" => "consumer",
+        "abo" | "business_owner" | "owner" | "seller" | "distributor" | "business" | "사업자"
+        | "판매원" => "abo",
         other => {
             return Err(format!(
                 "unknown member_type '{}'. Valid values: consumer, abo",
@@ -1315,7 +1595,7 @@ mod tests {
     }
 
     #[test]
-    fn catalog_exposes_the_five_tools() {
+    fn catalog_exposes_the_six_tools() {
         let names: Vec<&str> = catalog().iter().map(|t| t.name).collect();
         assert_eq!(
             names,
@@ -1324,11 +1604,12 @@ mod tests {
                 "explain_monetization",
                 "compare_concerns",
                 "plan_smart_shopping",
-                "get_join_guide"
+                "get_join_guide",
+                "check_compliance"
             ]
         );
         let list = tools_list_json();
-        assert_eq!(list.as_arr().unwrap().len(), 5);
+        assert_eq!(list.as_arr().unwrap().len(), 6);
         for tool in list.as_arr().unwrap() {
             assert_eq!(tool.get("inputSchema").unwrap().text("type"), "object");
             assert!(tool.text("description").len() > 80);
@@ -1581,6 +1862,38 @@ mod tests {
         // Smart Order detail belongs to the consumer answer only.
         let side = call("explain_monetization", "{\"goal_type\":\"side_income\"}");
         assert!(!side.text.contains("| 월 주문 금액 |"));
+    }
+
+    #[test]
+    fn korean_synonyms_are_accepted() {
+        assert!(invoke("get_amway_facts", &crate::json::parse("{\"category\":\"영양제\"}").unwrap()).is_ok());
+        assert!(invoke("get_amway_facts", &crate::json::parse("{\"category\":\"화장품\"}").unwrap()).is_ok());
+        assert!(invoke("explain_monetization", &crate::json::parse("{\"goal_type\":\"부업\"}").unwrap()).is_ok());
+        assert!(invoke("compare_concerns", &crate::json::parse("{\"topic\":\"반품\"}").unwrap()).is_ok());
+        assert!(invoke("get_join_guide", &crate::json::parse("{\"member_type\":\"소비자\"}").unwrap()).is_ok());
+        let out = call("plan_smart_shopping", "{\"tier\":\"20만원\",\"categories\":[\"치약\"]}");
+        assert!(out.text.contains("월 200,000원"));
+    }
+
+    #[test]
+    fn plan_reranking_is_scored_and_explained() {
+        let out = call("plan_smart_shopping", "{\"monthly_budget_krw\":150000}");
+        assert!(out.text.contains("## 추천 재순위 (엔진 점수)"));
+        let reranking = out.data.get("reranking").and_then(Json::as_arr).unwrap();
+        assert_eq!(reranking.len(), 5);
+        let first = reranking[0].get("score").and_then(Json::as_f64).unwrap();
+        let last = reranking[4].get("score").and_then(Json::as_f64).unwrap();
+        assert!(first >= last);
+    }
+
+    #[test]
+    fn compliance_flags_claims_but_not_negations() {
+        let bad = call("check_compliance", "{\"text\":\"이 제품은 질병을 치료하고 수익 보장됩니다\"}");
+        assert!(bad.text.contains("높음"));
+        assert_eq!(bad.data.text("risk_level"), "high");
+        let ok = call("check_compliance", "{\"text\":\"이 제품은 질병 치료가 아닙니다. 수익을 보장하지 않습니다\"}");
+        assert_eq!(ok.data.text("risk_level"), "none");
+        assert!(invoke("check_compliance", &Json::Null).is_err());
     }
 
     #[test]

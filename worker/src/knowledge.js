@@ -181,6 +181,23 @@ const CATALOG = [
       'abo',
     ),
   },
+  {
+    name: 'check_compliance',
+    title: 'Compliance check for draft wording',
+    description:
+      'Checks draft Korean wording (가입 권유문, 제품 소개, 소셜 게시물) against Amway ABO ethics and Korean direct-selling / health-food / cosmetics advertising rules before an agent sends it. text = the draft to check. Flags guaranteed-income claims (수익 보장, 평생 소득), disease cure/prevention claims (치료, 완치, 독소 배출), pressure and stockpiling (사재기, 실적 채우기), and spam/list harvesting, with severity, the reason, and a safer rewrite direction for each hit. Negated warnings (치료가 아닙니다) are not flagged. This is a screening aid, not legal advice; final wording must still follow the official rules.',
+    schema: {
+      type: 'object',
+      properties: {
+        text: {
+          type: 'string',
+          description: 'Draft Korean wording to screen for prohibited claims before sending.',
+        },
+      },
+      required: ['text'],
+      additionalProperties: false,
+    },
+  },
 ];
 
 /** `tools/list` payload. */
@@ -215,9 +232,11 @@ export function invoke(name, args) {
       return plan(args);
     case 'get_join_guide':
       return join(args);
+    case 'check_compliance':
+      return compliance(args);
     default:
       throw new ToolError(
-        `unknown tool '${name}'. Available tools: get_amway_facts, explain_monetization, compare_concerns, plan_smart_shopping, get_join_guide`,
+        `unknown tool '${name}'. Available tools: get_amway_facts, explain_monetization, compare_concerns, plan_smart_shopping, get_join_guide, check_compliance`,
       );
   }
 }
@@ -248,6 +267,11 @@ function facts(args) {
     case 'biz':
     case 'company':
     case 'structure':
+    case '사업':
+    case '사업구조':
+    case '회사':
+    case '회사정보':
+    case '구조':
       label = '사업 구조';
       targets = [{ doc: DOCUMENTS.compensation, recordKey: 'facts_business' }];
       break;
@@ -256,6 +280,15 @@ function facts(args) {
     case 'nutrition':
     case 'supplements':
     case 'supplement':
+    case '건강':
+    case '영양':
+    case '영양제':
+    case '비타민':
+    case '건강기능식품':
+    case '뉴트리라이트':
+    case 'nutrilite':
+    case '오메가3':
+    case '프로바이오틱스':
       label = '건강·영양';
       targets = [{ doc: DOCUMENTS.health, recordKey: 'facts' }];
       break;
@@ -263,6 +296,13 @@ function facts(args) {
     case 'beauty':
     case 'skincare':
     case 'cosmetics':
+    case '뷰티':
+    case '화장품':
+    case '피부':
+    case '스킨케어':
+    case '아티스트리':
+    case 'artistry':
+    case '메이크업':
       label = '뷰티·스킨케어';
       targets = [{ doc: DOCUMENTS.beauty, recordKey: 'facts' }];
       break;
@@ -271,11 +311,21 @@ function facts(args) {
     case 'living':
     case 'appliance':
     case 'appliances':
+    case '홈리빙':
+    case '생활용품':
+    case '정수기':
+    case '공기청정기':
+    case '이스프링':
+    case 'espring':
+    case '엣모스피어':
+    case 'atmosphere':
       label = '홈리빙·생활가전';
       targets = [{ doc: DOCUMENTS.homeLiving, recordKey: 'facts' }];
       break;
     case 'all':
     case 'everything':
+    case '전체':
+    case '전부':
       label = '전체';
       targets = [
         { doc: DOCUMENTS.compensation, recordKey: 'facts_business' },
@@ -323,6 +373,13 @@ function monetization(args) {
     case 'member':
     case 'shopper':
     case 'buyer':
+    case '소비자':
+    case '멤버':
+    case '회원':
+    case '적립':
+    case '캐시백':
+    case '장스오':
+    case '프로슈머':
       goal = 'consumer';
       break;
     case 'side_income':
@@ -330,6 +387,9 @@ function monetization(args) {
     case 'income':
     case 'hobby':
     case 'part_time':
+    case '부업':
+    case '소액수익':
+    case '사이드':
       goal = 'side_income';
       break;
     case 'business_builder':
@@ -338,6 +398,9 @@ function monetization(args) {
     case 'org':
     case 'organization':
     case 'full_time':
+    case '사업자':
+    case '조직':
+    case '전업':
       goal = 'business_builder';
       break;
     default:
@@ -429,6 +492,10 @@ function concerns(args) {
     case 'refund':
     case 'returns':
     case 'money':
+    case '비용':
+    case '반품':
+    case '환불':
+    case '청약철회':
       label = '비용·반품';
       ids = ['cost_and_refund'];
       break;
@@ -436,17 +503,26 @@ function concerns(args) {
     case 'legal':
     case 'compliance':
     case 'law':
+    case '법':
+    case '합법':
+    case '규제':
+    case '사기':
+    case '다단계':
       label = '법·규제';
       ids = ['legal_compliance'];
       break;
     case 'time_and_effort':
     case 'time':
     case 'effort':
+    case '시간':
+    case '노력':
       label = '시간·노력';
       ids = ['time_and_effort'];
       break;
     case 'all':
     case 'everything':
+    case '전체':
+    case '전부':
       label = '전체';
       ids = ['cost_and_refund', 'legal_compliance', 'time_and_effort'];
       break;
@@ -492,7 +568,11 @@ function concerns(args) {
 
 // ---------------------------------------------------------------- plan_smart_shopping
 
-const TIER_BUDGETS = { '100k': 100000, '200k': 200000, '300k': 300000 };
+const TIER_BUDGETS = {
+  '100k': 100000, '100000': 100000, '10만원': 100000, '십만원': 100000, '10만': 100000,
+  '200k': 200000, '200000': 200000, '20만원': 200000, '이십만원': 200000, '20만': 200000,
+  '300k': 300000, '300000': 300000, '30만원': 300000, '삼십만원': 300000, '30만': 300000,
+};
 
 function tierBudget(id) {
   return Object.prototype.hasOwnProperty.call(TIER_BUDGETS, id) ? TIER_BUDGETS[id] : null;
@@ -550,6 +630,27 @@ const CATEGORY_ALIASES = {
   skin: 'beauty',
   cosmetics: 'beauty',
   makeup: 'beauty',
+  '영양': 'nutrition',
+  '영양제': 'nutrition',
+  '비타민': 'nutrition',
+  '건강': 'nutrition',
+  '뉴트리라이트': 'nutrition',
+  '생활': 'home_living',
+  '생활용품': 'home_living',
+  '세제': 'home_living',
+  '청소': 'home_living',
+  '정수기': 'home_living',
+  '공기청정기': 'home_living',
+  '홈리빙': 'home_living',
+  '구강': 'personal_care',
+  '치약': 'personal_care',
+  '칫솔': 'personal_care',
+  '퍼스널케어': 'personal_care',
+  '뷰티': 'beauty',
+  '화장품': 'beauty',
+  '피부': 'beauty',
+  '스킨케어': 'beauty',
+  '아티스트리': 'beauty',
 };
 
 /** `categories` accepts an array or a comma-separated string; an empty result
@@ -574,7 +675,7 @@ function planCategories(args) {
   for (const word of words) {
     const key = word.trim().toLowerCase().replace(/[ -]/g, '_');
     if (key === '') continue;
-    if (key === 'all' || key === 'everything' || key === 'any') {
+    if (key === 'all' || key === 'everything' || key === 'any' || key === '전체' || key === '전부') {
       all = true;
       continue;
     }
@@ -626,6 +727,50 @@ function percentText(permille) {
 function ratePermille(part, whole) {
   if (whole <= 0) return 0;
   return Math.floor((part * 1000 + Math.floor(whole / 2)) / whole);
+}
+
+
+/** Recommendation re-ranking: score every verified candidate for this budget
+ *  and category request, so an agent can explain *why* an item ranks where it
+ *  does instead of relying on catalogue order alone. Deterministic, no prices
+ *  invented: relevance, cart membership, budget fit, unit-price transparency,
+ *  and a diversity penalty for repeating a category or product name token.
+ *  Mirrors rerank_items in src/tools.rs. */
+function rerankItems(items, chosen, categories, budget) {
+  const scored = [];
+  items.forEach((item, index) => {
+    if (!itemMatches(item, categories)) return;
+    const name = text(item, 'name_ko');
+    const price = itemPrice(item);
+    const inCart = chosen.some(
+      (picked) => text(picked, 'name_ko') === name && text(picked, 'spec_ko') === text(item, 'spec_ko'),
+    );
+    const tags = asArray(get(item, 'categories')) || [];
+    const primary = typeof tags[0] === 'string' ? tags[0] : '';
+    let score = 50;
+    const reasons = [];
+    if (inCart) { score += 20; reasons.push('예시 장바구니 포함'); }
+    if (categories.length > 0) { score += 15; reasons.push('요청 영역 일치'); }
+    if (budget > 0 && price * 2 <= budget) { score += 10; reasons.push('예산의 절반 이하'); }
+    else if (budget > 0 && price > budget) { score -= 15; reasons.push('예산 초과'); }
+    if (text(item, 'unit_ko') !== '') { score += 5; reasons.push('1일·용량 단가 공개'); }
+    scored.push({ index, name, score, reasons, inCart, primary });
+  });
+  const order = scored.map((_, i) => i).sort((a, b) => scored[b].score - scored[a].score || scored[a].index - scored[b].index);
+  const seenCategories = [];
+  const seenTokens = [];
+  for (const pos of order) {
+    const primary = scored[pos].primary;
+    const token = scored[pos].name.split(/\s+/)[0] || '';
+    const sameCategory = seenCategories.filter((c) => c === primary).length;
+    const sameToken = seenTokens.filter((t) => t === token).length;
+    if (sameCategory > 0) { scored[pos].score -= 6 * sameCategory; scored[pos].reasons.push('같은 영역 중복 감점'); }
+    if (sameToken > 0) { scored[pos].score -= 8 * sameToken; scored[pos].reasons.push('같은 제품군 중복 감점'); }
+    seenCategories.push(primary);
+    seenTokens.push(token);
+  }
+  scored.sort((a, b) => b.score - a.score || a.index - b.index);
+  return scored.slice(0, 5).map(({ name, score, reasons, inCart }) => ({ name, score, reasons, inCart }));
 }
 
 function plan(args) {
@@ -793,6 +938,17 @@ function plan(args) {
     }
   }
 
+  const reranking = rerankItems(items, chosen, categories, budget);
+  if (reranking.length > 0) {
+    body += '## 추천 재순위 (엔진 점수)\n\n';
+    body += '| 순위 | 품목 | 점수 | 근거 |\n';
+    body += '| --- | --- | --- | --- |\n';
+    reranking.forEach((entry, index) => {
+      body += `| ${index + 1} | ${entry.name} | ${entry.score} | ${entry.reasons.join(', ')} |\n`;
+    });
+    body += '\n> 점수는 영역 일치·예산 적합·단가 공개·영역 중복을 반영한 정렬 기준이며, 효능·수익 순위가 아닙니다.\n\n';
+  }
+
   const checklist = asArray(get(block, 'checklist'));
   if (checklist) {
     body += '## 합리적 소비 체크리스트 (에이전트용)\n\n';
@@ -874,6 +1030,12 @@ function plan(args) {
       not_worth_it: notWorth === undefined ? null : notWorth,
       next_step: next === undefined ? null : next,
       limits: get(block, 'sections') === undefined ? null : get(block, 'sections'),
+      reranking: reranking.map((entry) => ({
+        name_ko: entry.name,
+        score: entry.score,
+        reasons_ko: entry.reasons,
+        in_cart: entry.inCart,
+      })),
     },
     request: {
       monthly_budget_krw: budget,
@@ -886,6 +1048,92 @@ function plan(args) {
   };
 }
 
+
+// ---------------------------------------------------------------- check_compliance
+
+const COMPLIANCE_RULES = [
+  { pattern: '수익 보장', category: '소득 보장', severity: 'high', suggestion: '보장 표현을 지우고 실제 분포(2024년 수령자 16.7%)와 조건을 함께 적으세요.' },
+  { pattern: '소득 보장', category: '소득 보장', severity: 'high', suggestion: '보장 표현을 지우고 실제 분포와 법적 35% 상한을 함께 적으세요.' },
+  { pattern: '평생 소득', category: '소득 보장', severity: 'high', suggestion: '실적 조건이 붙는 구조임을 밝히고 보장처럼 읽히는 표현을 지우세요.' },
+  { pattern: '원금 보장', category: '소득 보장', severity: 'high', suggestion: '원금·수익 보장 표현은 금지입니다. 비용과 반품 조건으로 바꾸세요.' },
+  { pattern: '무조건 벌', category: '소득 보장', severity: 'high', suggestion: '조건 없는 수익 표현을 지우고 필요한 실적·비용을 적으세요.' },
+  { pattern: '확정 수익', category: '소득 보장', severity: 'high', suggestion: '확정 표현을 지우고 변동 가능성과 분포를 적으세요.' },
+  { pattern: '치료', category: '효능 과장', severity: 'high', suggestion: '질병 치료 표현은 금지입니다. 건강기능식품 기능성 문구 범위만 적으세요.' },
+  { pattern: '완치', category: '효능 과장', severity: 'high', suggestion: '완치 표현을 지우세요. 의학적 효능을 약속할 수 없습니다.' },
+  { pattern: '독소 배출', category: '효능 과장', severity: 'high', suggestion: '독소 배출 표현은 금지입니다. 세정·보습 등 허용 범위만 적으세요.' },
+  { pattern: '혈관 청소', category: '효능 과장', severity: 'high', suggestion: '혈관 청소 표현은 금지입니다. 기능성 문구 범위만 적으세요.' },
+  { pattern: '면역력 폭발', category: '효능 과장', severity: 'medium', suggestion: '과장 수식어를 지우고 인정된 기능성 범위만 적으세요.' },
+  { pattern: '사재기', category: '압박·사재기', severity: 'high', suggestion: '실적을 위한 구매 권유는 금지입니다. 실제 소비 기준만 안내하세요.' },
+  { pattern: '실적 채우', category: '압박·사재기', severity: 'high', suggestion: '실적 채우기 권유는 금지입니다. 필요 없는 구매를 권하지 마세요.' },
+  { pattern: '재고 쌓', category: '압박·사재기', severity: 'medium', suggestion: '재고 보유 권유를 지우고 반품·해지 조건을 안내하세요.' },
+  { pattern: '자리 얼마 안 남', category: '압박·긴급성', severity: 'medium', suggestion: '긴급성 압박을 지우고 검토 시간을 보장하세요.' },
+  { pattern: '지금 안 사면', category: '압박·긴급성', severity: 'medium', suggestion: '긴급성 압박을 지우고 가격 기준일과 재확인 방법을 적으세요.' },
+  { pattern: '명단', category: '스팸·명단 수집', severity: 'medium', suggestion: '연락처·명단 수집은 금지입니다. 동의 기반 안내만 하세요.' },
+  { pattern: '일괄 발송', category: '스팸·명단 수집', severity: 'medium', suggestion: '일괄 발송은 금지입니다. 요청한 사람에게만 안내하세요.' },
+];
+
+/** A hit inside a negated warning ("치료가 아닙니다") is a compliance
+ *  statement, not a claim, so it is not flagged. Mirrors src/tools.rs. */
+function complianceHit(draft, pattern) {
+  let start = 0;
+  for (;;) {
+    const found = draft.indexOf(pattern, start);
+    if (found === -1) return false;
+    const after = [...draft.slice(found + pattern.length)].slice(0, 12).join('');
+    const negated = ['아닙니다', '아니에요', '아니다', '하지 않', '금지', '없습니다', '수 없'].some((word) =>
+      after.includes(word),
+    );
+    if (!negated) return true;
+    start = found + pattern.length;
+  }
+}
+
+function compliance(args) {
+  const raw = get(args, 'text');
+  const draft = (typeof raw === 'string' ? raw : '').trim();
+  if (draft === '') throw new ToolError('text is required: pass the draft wording to check');
+  const hits = COMPLIANCE_RULES.filter((rule) => complianceHit(draft, rule.pattern));
+  const risk = hits.some((hit) => hit.severity === 'high') ? 'high' : hits.length > 0 ? 'medium' : 'none';
+  const riskKo =
+    risk === 'high'
+      ? '높음 — 그대로 보내지 마세요'
+      : risk === 'medium'
+        ? '중간 — 표현을 고친 뒤 보내세요'
+        : '낮음 — 금지 표현이 발견되지 않았습니다';
+
+  let body = '';
+  body += `## 검사 결과: ${riskKo}\n\n`;
+  if (hits.length === 0) {
+    body += `- 금지 표현 패턴 ${COMPLIANCE_RULES.length}개를 검사했고 걸린 항목이 없습니다.\n`;
+    body += '- 그래도 비공식·이해관계 고지, 반품 권리, 가격 기준일은 함께 적어야 합니다.\n\n';
+  } else {
+    body += '| 표현 | 분류 | 심각도 | 고치는 방향 |\n';
+    body += '| --- | --- | --- | --- |\n';
+    for (const hit of hits) {
+      body += `| ${hit.pattern} | ${hit.category} | ${hit.severity} | ${hit.suggestion} |\n`;
+    }
+    body += '\n';
+  }
+  body += '> 이 검사는 패턴 선별 도구이며 법률 자문이 아닙니다. 최종 문안은 공식 규정과 ABO 윤리강령으로 확인하세요.\n\n';
+
+  const checkedChars = [...draft].length;
+  return {
+    text: assemble('컴플라이언스 검사', '보내기 전 초안을 금지 표현 패턴으로 검사한 결과입니다.', body, [DOCUMENTS.compensation], true),
+    data: {
+      risk_level: risk,
+      hits: hits.map((hit) => ({
+        pattern: hit.pattern,
+        category: hit.category,
+        severity: hit.severity,
+        suggestion_ko: hit.suggestion,
+      })),
+      rules_checked: COMPLIANCE_RULES.length,
+      checked_chars: checkedChars,
+    },
+    request: { text_length: checkedChars },
+  };
+}
+
 function join(args) {
   const key = normalized(args, 'member_type', 'abo');
   let id;
@@ -893,6 +1141,9 @@ function join(args) {
     case 'consumer':
     case 'member':
     case 'customer':
+    case '소비자':
+    case '멤버':
+    case '회원':
       id = 'consumer';
       break;
     case 'abo':
@@ -901,6 +1152,8 @@ function join(args) {
     case 'seller':
     case 'distributor':
     case 'business':
+    case '사업자':
+    case '판매원':
       id = 'abo';
       break;
     default:

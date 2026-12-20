@@ -88,6 +88,7 @@ const ARG_FIELDS = {
   compare_concerns: 'topic',
   plan_smart_shopping: 'tier',
   get_join_guide: 'member_type',
+  check_compliance: 'text',
 };
 
 const enumLabel = (value) => value.trim().toLowerCase().replace(/[ -]/g, '_');

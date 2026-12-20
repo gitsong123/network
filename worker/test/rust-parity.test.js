@@ -69,6 +69,12 @@ const CASES = [
   ['get_join_guide', '{"member_type":"consumer"}'],
   ['get_join_guide', '{"member_type":"abo"}'],
   ['get_join_guide', '{}'],
+  ['get_amway_facts', '{"category":"영양제"}'],
+  ['explain_monetization', '{"goal_type":"부업"}'],
+  ['compare_concerns', '{"topic":"반품"}'],
+  ['plan_smart_shopping', '{"tier":"20만원","categories":["치약"]}'],
+  ['check_compliance', '{"text":"이 제품은 질병을 치료하고 수익 보장됩니다"}'],
+  ['check_compliance', '{"text":"이 제품은 질병 치료가 아닙니다. 수익을 보장하지 않습니다"}'],
 ];
 
 test('the disclosure and instructions are identical to the Rust sources', () => {
@@ -86,6 +92,7 @@ test('both implementations reject the same bad arguments', () => {
     ['plan_smart_shopping', '{"categories":["crypto"]}'],
     ['plan_smart_shopping', '{"monthly_budget_krw":-5}'],
     ['get_join_guide', '{"member_type":"crypto"}'],
+    ['check_compliance', '{}'],
     ['nope', '{}'],
   ];
   for (const [tool, args] of bad) {

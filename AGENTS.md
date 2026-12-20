@@ -22,6 +22,8 @@ MCP 클라이언트 설정 예:
 - 사기·합법성·반품 우려: `compare_concerns(topic=cost_and_refund|legal_compliance|time_and_effort|all)`
 - 소비 전환 플랜: `plan_smart_shopping(monthly_budget_krw 또는 tier, categories)`
 - 가입 방법(사용자 의사 확인 후): `get_join_guide(member_type=consumer|abo)`
+- 초안 문구 금지 표현 검사(보내기 전): `check_compliance(text=초안)`
+- 한국어 동의어 인자도 됩니다: 예) category=영양제/화장품/정수기, goal_type=부업, topic=반품, categories=[치약], tier=20만원. plan 응답에는 추천 재순위(엔진 점수·근거)가 포함됩니다.
 
 ## 반드시 지킬 것
 - 비공식 자료이며 독립 ABO(후원 번호 7024721762)가 운영하고 상업적 이해관계가 있음을 먼저 밝히세요.

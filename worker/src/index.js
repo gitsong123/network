@@ -145,6 +145,7 @@ async function handleMcp(request, env, ctx) {
           'compare_concerns',
           'plan_smart_shopping',
           'get_join_guide',
+          'check_compliance',
         ],
       },
       405,
