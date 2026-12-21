@@ -1351,8 +1351,7 @@ fn compliance(args: &Json) -> Result<Outcome, String> {
         for hit in &hits {
             let _ = writeln!(body, "| {} | {} | {} | {} |", hit.pattern, hit.category, hit.severity, hit.suggestion);
         }
-        body.push('
-');
+        body.push('\n');
     }
     let _ = writeln!(body, "> 이 검사는 패턴 선별 도구이며 법률 자문이 아닙니다. 최종 문안은 공식 규정과 ABO 윤리강령으로 확인하세요.
 ");

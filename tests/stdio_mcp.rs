@@ -108,7 +108,9 @@ fn full_mcp_handshake_and_tool_calls() {
             "explain_monetization",
             "compare_concerns",
             "plan_smart_shopping",
-            "get_join_guide"
+            "get_join_guide",
+            "check_compliance",
+            "get_agent_network_kit"
         ]
     );
     for tool in &tools {

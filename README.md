@@ -273,6 +273,8 @@ src/json.rs    의존성 없는 JSON 파서·직렬화기 (객체 키 순서 유
 src/data.rs    include_str! 로 내장한 지식 문서 + 무결성 테스트
 src/tools.rs   7개 도구 정의·인자 해석·Markdown 렌더링·고지문
 src/mcp.rs     stdio JSON-RPC 2.0 (initialize/tools/list/tools/call/ping, Content-Length 허용)
+src/jepa.rs    JEPA 구조 엔진 (맥락 인코더·행동 조건부 예측기·에너지·피드백 학습, 외부 크레이트 0개)
+               아직 어떤 도구에도 연결하지 않음 — 기존 도구 계약 불변, 연결 계획은 docs/JEPA-DESIGN.md
 src/main.rs    CLI
 tests/         실제 바이너리 stdio 왕복, CLI 계약 테스트
 worker/        같은 도구를 서빙하는 원격 MCP + 방문 대시보드 (Cloudflare Workers 무료 플랜)
