@@ -119,6 +119,16 @@ const CLIENT_SCRIPT = String.raw`
     document.getElementById('s-join').textContent = 'get_join_guide 호출 누적';
     document.getElementById('s-agents').textContent = '구분된 에이전트 종류';
 
+    var js = s.join_status || {};
+    document.getElementById('j-today').textContent = n(js.today);
+    document.getElementById('j-7d').textContent = n(js.last_7_days);
+    document.getElementById('j-30d').textContent = n(js.last_30_days);
+    document.getElementById('j-kit').textContent = n(js.network_kit_views);
+    rows(document.getElementById('join-types'), (js.by_member_type || []).map(function(it){
+      return {key: it.key, count: it.count, label: it.key === 'abo' ? 'ABO(사업자)' : it.key === 'consumer' ? 'Member(소비자)' : '미지정'};
+    }), '아직 가입안내 조회가 없습니다.');
+    rows(document.getElementById('join-agents'), js.by_agent || [], '아직 가입안내 조회가 없습니다.');
+
     rows(document.getElementById('agents'), s.agents.filter(function(a){ return a.count > 0; }),
       '아직 AI 에이전트 방문이 없습니다.');
     rows(document.getElementById('topics'), s.topics, '아직 도구 호출이 없습니다.');
@@ -219,6 +229,21 @@ export function dashboardHtml() {
     <div class="card"><div class="label">오늘 방문</div><div class="value" id="v-today">–</div><div class="sub" id="s-today">–</div></div>
     <div class="card"><div class="label">가입안내 조회</div><div class="value" id="v-join">–</div><div class="sub" id="s-join">–</div></div>
     <div class="card"><div class="label">AI 에이전트</div><div class="value" id="v-agents">–</div><div class="sub" id="s-agents">–</div></div>
+  </div>
+
+  <div class="panel">
+    <h2>가입현황 <span class="hint">후원번호 가입안내 조회 기준 · 실제 가입 완료 건수 아님</span></h2>
+    <div class="cards" style="margin-bottom:14px">
+      <div class="card"><div class="label">오늘 가입안내 조회</div><div class="value" id="j-today">–</div><div class="sub">get_join_guide</div></div>
+      <div class="card"><div class="label">최근 7일</div><div class="value" id="j-7d">–</div><div class="sub">가입안내 조회</div></div>
+      <div class="card"><div class="label">최근 30일</div><div class="value" id="j-30d">–</div><div class="sub">가입안내 조회</div></div>
+      <div class="card"><div class="label">네트워크 키트 조회</div><div class="value" id="j-kit">–</div><div class="sub">get_agent_network_kit 누적</div></div>
+    </div>
+    <div class="grid" style="margin-bottom:0">
+      <div><h2>회원 유형별 <span class="hint">가입안내 조회</span></h2><div class="rows" id="join-types"></div></div>
+      <div><h2>에이전트별 <span class="hint">가입안내 조회</span></h2><div class="rows" id="join-agents"></div></div>
+    </div>
+    <div class="notice">실제 암웨이 가입 완료·가입자 개인정보는 이 서버가 수집하지 않습니다. 실제 가입현황은 한국암웨이 공식 채널·ABO 백오피스에서 확인하세요.</div>
   </div>
 
   <div class="grid">

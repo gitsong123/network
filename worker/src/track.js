@@ -83,6 +83,14 @@ function emptyStats() {
     tools: {},
     args: {},
     join_guide: 0,
+    // Join-funnel aggregates (no personal data): when the join guide (which
+    // carries the sponsor-number instructions) and the network kit were viewed.
+    join_days: {},
+    join_member_types: {},
+    join_agents: {},
+    network_kit: 0,
+    network_kit_channels: {},
+    monetization: 0,
     recent: [],
   };
 }
@@ -100,7 +108,9 @@ function normalize(raw) {
   out.first_seen = typeof raw.first_seen === 'string' ? raw.first_seen : null;
   out.updated = typeof raw.updated === 'string' ? raw.updated : null;
   out.join_guide = Number.isFinite(raw.join_guide) ? raw.join_guide : 0;
-  for (const field of ['days', 'agents', 'paths', 'tools', 'args']) {
+  out.network_kit = Number.isFinite(raw.network_kit) ? raw.network_kit : 0;
+  out.monetization = Number.isFinite(raw.monetization) ? raw.monetization : 0;
+  for (const field of ['days', 'agents', 'paths', 'tools', 'args', 'join_days', 'join_member_types', 'join_agents', 'network_kit_channels']) {
     if (raw[field] && typeof raw[field] === 'object' && !Array.isArray(raw[field])) {
       out[field] = { ...raw[field] };
     }
@@ -114,13 +124,31 @@ function normalize(raw) {
 /** Adds one visit to the aggregate (mutates `stats`). */
 export function applyVisit(stats, visit) {
   const { t, p, a, n, g, d } = visit;
+  // Tolerate aggregates written before the join-funnel fields existed.
+  for (const field of ['join_days', 'join_member_types', 'join_agents', 'network_kit_channels']) {
+    if (!stats[field]) stats[field] = {};
+  }
+  if (!Number.isFinite(stats.network_kit)) stats.network_kit = 0;
+  if (!Number.isFinite(stats.monetization)) stats.monetization = 0;
   stats.total += 1;
   count(stats.days, d || kstParts(new Date(t)).day);
   count(stats.agents, a);
   count(stats.paths, p);
   if (n) count(stats.tools, n);
   if (g) count(stats.args, g);
-  if (n === 'get_join_guide') stats.join_guide += 1;
+  if (n === 'get_join_guide') {
+    stats.join_guide += 1;
+    count(stats.join_days, d || kstParts(new Date(t)).day);
+    count(stats.join_agents, a);
+    const memberType = /^member_type=([a-z_]+)$/.exec(g || '');
+    count(stats.join_member_types, memberType ? memberType[1] : 'unspecified');
+  }
+  if (n === 'get_agent_network_kit') {
+    stats.network_kit += 1;
+    const channel = /^channel=([a-z_]+)$/.exec(g || '');
+    count(stats.network_kit_channels, channel ? channel[1] : 'all');
+  }
+  if (n === 'explain_monetization') stats.monetization += 1;
   stats.recent.unshift({ t, p, a, n: n || '', g: g || '' });
   if (stats.recent.length > RECENT_LIMIT) stats.recent.length = RECENT_LIMIT;
   const cutoff = Object.keys(stats.days).sort().slice(-DAYS_KEPT);
@@ -128,6 +156,9 @@ export function applyVisit(stats, visit) {
     const keep = new Set(cutoff);
     for (const day of Object.keys(stats.days)) {
       if (!keep.has(day)) delete stats.days[day];
+    }
+    for (const day of Object.keys(stats.join_days || {})) {
+      if (!keep.has(day)) delete stats.join_days[day];
     }
   }
   const stamp = kstParts(new Date(t));
@@ -193,6 +224,18 @@ export function summarize(stats, now = new Date()) {
     const day = kstParts(new Date(now.getTime() - i * 24 * 60 * 60 * 1000)).day;
     days.push({ date: day, count: stats.days[day] || 0 });
   }
+  const joinDays = [];
+  for (let i = 13; i >= 0; i -= 1) {
+    const day = kstParts(new Date(now.getTime() - i * 24 * 60 * 60 * 1000)).day;
+    joinDays.push({ date: day, count: (stats.join_days || {})[day] || 0 });
+  }
+  const sumLast = (map, n) => {
+    let total = 0;
+    for (let i = n - 1; i >= 0; i -= 1) {
+      total += (map || {})[kstParts(new Date(now.getTime() - i * 24 * 60 * 60 * 1000)).day] || 0;
+    }
+    return total;
+  };
   return {
     ok: true,
     generated_at: kstParts(now).iso,
@@ -200,6 +243,23 @@ export function summarize(stats, now = new Date()) {
     total: stats.total,
     today_count: stats.days[today] || 0,
     join_guide_views: stats.join_guide,
+    join_status: {
+      basis: 'join_guide_views',
+      note: '실제 암웨이 가입 완료 건수가 아니라, 후원번호가 담긴 가입안내(get_join_guide) 조회 집계입니다. 실제 가입현황은 한국암웨이 공식 채널/ABO 백오피스에서 확인하세요. 개인정보는 수집하지 않습니다.',
+      total: stats.join_guide,
+      today: (stats.join_days || {})[today] || 0,
+      last_7_days: sumLast(stats.join_days, 7),
+      last_30_days: sumLast(stats.join_days, 30),
+      by_member_type: sortedCounts(stats.join_member_types || {}),
+      by_agent: sortedCounts(stats.join_agents || {}).map((entry) => ({
+        ...entry,
+        label: AGENT_LABELS[entry.key] || entry.key,
+      })),
+      days: joinDays,
+      network_kit_views: stats.network_kit || 0,
+      network_kit_by_channel: sortedCounts(stats.network_kit_channels || {}),
+      monetization_views: stats.monetization || 0,
+    },
     agent_kinds: agents.filter((entry) => entry.count > 0).length,
     first_seen: stats.first_seen,
     updated: stats.updated,

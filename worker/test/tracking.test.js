@@ -215,3 +215,29 @@ test('a missing KV binding does not break a request', async () => {
   const api = await call(env, '/api/stats');
   assert.equal(api.body.total, 0);
 });
+
+test('join status aggregates funnel views without personal data', async () => {
+  const env = makeEnv();
+  const callTool = (name, args, ua) =>
+    mcp(env, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, { userAgent: ua });
+  await callTool('get_join_guide', { member_type: 'abo' }, 'Claude/1.0');
+  await callTool('get_join_guide', { member_type: 'consumer' }, 'GPTBot/1.2');
+  await callTool('get_agent_network_kit', { channel: 'social' }, 'Claude/1.0');
+  await callTool('explain_monetization', { goal_type: 'side_income' }, 'Claude/1.0');
+  // Free-text compliance drafts must never be stored.
+  await callTool('check_compliance', { text: '비밀 초안 문구 12345' }, 'Claude/1.0');
+
+  const api = await call(env, '/api/stats');
+  const js = api.body.join_status;
+  assert.equal(js.total, 2);
+  assert.equal(js.today, 2);
+  assert.equal(js.last_7_days, 2);
+  assert.deepEqual(Object.fromEntries(js.by_member_type.map((e) => [e.key, e.count])), { abo: 1, consumer: 1 });
+  assert.equal(js.network_kit_views, 1);
+  assert.equal(js.network_kit_by_channel[0].key, 'social');
+  assert.equal(js.monetization_views, 1);
+  assert.equal(js.days.length, 14);
+  assert.ok(js.note.includes('실제 암웨이 가입 완료'));
+  const stored = env.STATS.raw(STATS_KEY);
+  assert.ok(!stored.includes('비밀 초안'), 'compliance draft text must not be stored');
+});

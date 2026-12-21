@@ -88,13 +88,13 @@ const ARG_FIELDS = {
   compare_concerns: 'topic',
   plan_smart_shopping: 'tier',
   get_join_guide: 'member_type',
-  check_compliance: 'text',
   get_agent_network_kit: 'channel',
 };
 
 const enumLabel = (value) => value.trim().toLowerCase().replace(/[ -]/g, '_');
 
-/** `category=health_nutrition` — the argument that identifies the answer. */
+/** `category=health_nutrition` — the argument that identifies the answer.
+ * Free-text arguments (check_compliance drafts) are never labelled or stored. */
 export function argumentLabel(tool, args) {
   if (tool === 'plan_smart_shopping') {
     const bag = args && typeof args === 'object' ? args : {};
